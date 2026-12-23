@@ -1,120 +1,43 @@
+# companies_presentation
 
-# Company Information Scraper and GPT-4o Text Generator
+A one-off Python script from 2024 that opens a list of company pages in headless Chrome, reads the presentation block of each page and asks GPT-4o for a new French presentation text from a prompt drawn at random.
 
-This script scrapes company information from a provided URL list, processes the data, and generates text using OpenAI's GPT-4o model. It leverages several libraries for web scraping, data manipulation, and concurrent processing to efficiently handle large datasets.
+## Input and output
 
-## Prerequisites
+Input:
 
-Ensure you have the following installed:
+- a semicolon-separated CSV with a `URL` column, one company page per row. The other columns are copied to the output.
+- `prompts.txt`: 13 French prompts, one per line. Each company gets one at random.
+- a text file with one HTTP proxy per line, its path in `PROXY_FILE_PATH`
 
-- Python 3.7+
-- ChromeDriver
-- Required Python packages (listed below)
+Output: `company_info.json`, keyed by URL. Each entry holds the CSV row (`Informations clés`), the scraped text (`Texte de présentation existant`) and the generated HTML (`Texte généré`).
 
-## Installation
+## Stack and requirements
 
-1. Clone the repository or download the script files.
+- Python 3.9 or later, Google Chrome and a matching ChromeDriver
+- openai, pandas, beautifulsoup4, selenium, fake-useragent, tqdm, python-dotenv, psutil (`requirements.txt`)
+- `OPENAI_API_KEY` and `PROXY_FILE_PATH` (names in `.env.example`)
 
-2. Install the required packages using pip:
+## Run
 
-   ```bash
-   pip install time random json pandas psutil openai tabulate beautifulsoup4 selenium fake-useragent tqdm python-dotenv
-   ```
+```bash
+pip install -r requirements.txt
+cp .env.example .env   # then fill in the two values
+python src/generate_presentations.py companies.csv
+```
 
-3. Ensure ChromeDriver is installed and available in your PATH. You can download it from [ChromeDriver](https://sites.google.com/a/chromium.org/chromedriver/downloads).
+The script stops and names the missing variables when one is not set. As committed it runs in test mode: 15 companies drawn at random. Call `main(path)` without `mode_test` for the whole file.
 
-4. Create a `.env` file in the root directory and add your OpenAI API key and proxies file path:
+## Result
 
-   ```env
-   OPENAI_API_KEY=your_openai_api_key
-   PROXY_FILE_PATH=path_to_your_proxies_file.txt
-   ```
+One JSON entry per company. The repository holds no sample: the company list and the output of the original run came from a private site and were removed.
 
-## Usage
+## Limits
 
-1. Prepare your input files:
-   - A CSV file with company information (`liste-entreprises.csv`).
-   - A text file with GPT-4o prompts (`prompts.txt`).
-   - A text file with proxy addresses (`proxies.txt`).
+- The CSS selector of the presentation block matches one site's page template. Elsewhere the script sends "Présentation non disponible." to the model.
+- Each page waits a fixed 15 seconds and starts a new Chrome. Between 1 and 5 workers run, set from CPU and memory load at start.
+- The output is written once at the end. A crash loses the run.
 
-2. Adjust the paths in the script accordingly:
-   
-   ```python
-   company_csv_path = '/path/to/your/liste-entreprises.csv'
-   prompts_file_path = '/path/to/your/prompts.txt'
-   proxies_file_path = os.getenv('PROXY_FILE_PATH')
-   output_json_path = '/path/to/your/company_info.json'
-   ```
+## Licence
 
-3. Run the script:
-
-   ```bash
-   python your_script.py
-   ```
-
-4. The script will generate a JSON file (`company_info.json`) with the processed company information and the generated text.
-
-## Configuration
-
-### Environment Variables
-
-- `OPENAI_API_KEY`: Your OpenAI API key.
-- `PROXY_FILE_PATH`: Path to your proxies file.
-
-### Script Parameters
-
-- `mode_test` (boolean): Set to `True` to process a sample of 15 companies for testing.
-
-## Functions
-
-### `load_company_info(csv_path)`
-
-Loads company information from a CSV file and returns a list of dictionaries.
-
-### `generate_text(prompt)`
-
-Generates text using the GPT-4o model with the provided prompt.
-
-### `load_prompts(prompts_file_path)`
-
-Loads prompts from a text file.
-
-### `load_proxies(proxies_file_path)`
-
-Loads proxy addresses from a text file.
-
-### `extract_intro_text(page_source)`
-
-Extracts introductory text from a web page.
-
-### `get_random_user_agent()`
-
-Returns a random user agent string.
-
-### `get_driver(proxies)`
-
-Configures and returns a Selenium WebDriver with a proxy and a random user agent.
-
-### `scrape_page(url, proxies)`
-
-Scrapes the given URL using Selenium and returns the page source.
-
-### `process_company(company, prompts, proxies)`
-
-Processes a single company's information and generates text using GPT-4o.
-
-### `adjust_workers()`
-
-Dynamically adjusts the number of workers based on CPU and memory usage.
-
-### `main(mode_test=False)`
-
-Main function to load data, process companies, and save the results.
-
-## Contributing
-
-Contributions are welcome! Please create a pull request or open an issue to discuss your ideas.
-
-## License
-
-This project is licensed under the MIT License. See the `LICENSE` file for details.# companies_presentation
+MIT, see `LICENSE`.

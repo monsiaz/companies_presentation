@@ -12,14 +12,17 @@ from fake_useragent import UserAgent
 from tqdm import tqdm
 from dotenv import load_dotenv
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-# Load environment variables
 load_dotenv()
 
-# API key for GPT-4o
-API_KEY = os.getenv('OPENAI_API_KEY')
-client = OpenAI(api_key=API_KEY)
+REQUIRED_ENV = ("OPENAI_API_KEY", "PROXY_FILE_PATH")
+missing = [name for name in REQUIRED_ENV if not os.getenv(name)]
+if missing:
+    sys.exit(f"Missing environment variables: {', '.join(missing)}. See .env.example.")
+
+client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
 # Load company information from a CSV file
 def load_company_info(csv_path):
@@ -144,18 +147,17 @@ def adjust_workers():
         return 1
 
 # Main function
-def main(mode_test=False):
-    company_csv_path = '/path/to/Presentation_Text/liste-entreprises.csv'  # Absolute path to the CSV file
-    prompts_file_path = '/path/to/Presentation_Text/prompts.txt'
-    proxies_file_path = os.getenv('PROXY_FILE_PATH')  # Use environment variable for proxies path
-    output_json_path = '/path/to/Presentation_Text/company_info.json'
+def main(company_csv_path, mode_test=False):
+    prompts_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'prompts.txt')
+    proxies_file_path = os.environ['PROXY_FILE_PATH']
+    output_json_path = 'company_info.json'
     
     companies = load_company_info(company_csv_path)
     prompts = load_prompts(prompts_file_path)
     proxies = load_proxies(proxies_file_path)
     
     if mode_test:
-        companies = random.sample(companies, 15)  # Process only 15 random companies in test mode
+        companies = random.sample(companies, min(15, len(companies)))  # Process only 15 random companies in test mode
 
     final_info = {}
     
@@ -177,4 +179,6 @@ def main(mode_test=False):
         json.dump(final_info, json_file, indent=2, ensure_ascii=False)
 
 if __name__ == "__main__":
-    main(mode_test=True)
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python src/generate_presentations.py <companies.csv>")
+    main(sys.argv[1], mode_test=True)
